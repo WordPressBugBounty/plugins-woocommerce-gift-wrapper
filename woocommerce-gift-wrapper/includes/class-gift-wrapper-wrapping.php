@@ -22,7 +22,9 @@ class The_Gift_Wrapper_Wrapping {
 	 * Constructor
 	 */
 	 public function __construct() {
-
+        // Always escape gift wrap notes, including existing orders.
+        add_filter('woocommerce_order_item_display_meta_value',     [ $this, 'escape_gift_wrap_note' ], 99, 2);
+        
 		// No sense in continuing if plugin isn't set up
 		if ( ! wcgwp_get_wrap_category_id() ) {
 			return;
@@ -300,9 +302,10 @@ class The_Gift_Wrapper_Wrapping {
 
 		// Add WCGWP note cart item data if relevant
 		$note = null;
-		if ( ! empty( $_POST['note'] ) ) {
-			$note = sanitize_text_field(wp_unslash($_POST['note']));
-		}
+
+        if ( isset( $_POST['note'] ) ) {
+            $note = $this->sanitize_gift_wrap_note( $_POST['note'] );
+        }
 		// Initialize some WCGWP cart item data
 		$cart_item_data = [
 			'wcgwp_source'  => 'peri-cart',
@@ -483,7 +486,7 @@ class The_Gift_Wrapper_Wrapping {
          //phpcs:ignore sanitized with wc_sanitize_textarea
 		 $cart_item_data = [ 'wcgwp_source' => 'peri-cart' ];
          
-         if ( wp_verify_nonce( sanitize_text_field(wp_unslash($_POST['wcgwp_order_wrap_nonce'] ?? '')), 'wcgwp_order_wrap' ) ) {
+         if ( !wp_verify_nonce( sanitize_text_field(wp_unslash($_POST['wcgwp_order_wrap_nonce'] ?? '')), 'wcgwp_order_wrap' ) ) {
 			return;
 		}
 
@@ -493,7 +496,7 @@ class The_Gift_Wrapper_Wrapping {
 				return;
 			}
 			if ( isset( $_POST['wcgwp_note_before_cart'] ) && '' !== $_POST['wcgwp_note_before_cart'] ) {
-				$cart_item_data['wcgwp_note'] = wc_sanitize_textarea( wp_unslash( $_POST['wcgwp_note_before_cart'] ?? '' ) ); //phpcs:ignore
+				$cart_item_data['wcgwp_note'] = $this->sanitize_gift_wrap_note( $_POST['wcgwp_note_before_cart'] ?? '' ); //phpcs:ignore
 			}
 			$this->add_giftwrap( $product_id, $cart_item_data );
 		}
@@ -504,7 +507,7 @@ class The_Gift_Wrapper_Wrapping {
 				return;
 			}
 			if ( isset( $_POST['wcgwp_note_coupon'] ) && '' !== $_POST['wcgwp_note_coupon'] ) {
-				$cart_item_data['wcgwp_note'] = wc_sanitize_textarea( wp_unslash( $_POST['wcgwp_note_coupon'] ?? '' ) ); //phpcs:ignore
+				$cart_item_data['wcgwp_note'] = $this->sanitize_gift_wrap_note( $_POST['wcgwp_note_coupon'] ?? '' ); //phpcs:ignore
 			}
 			$this->add_giftwrap( $product_id, $cart_item_data );
 		}
@@ -515,7 +518,7 @@ class The_Gift_Wrapper_Wrapping {
 				return;
 			}
 			if ( isset( $_POST['wcgwp_note_after_cart'] ) && '' !== $_POST['wcgwp_note_after_cart'] ) {
-				$cart_item_data['wcgwp_note'] = wc_sanitize_textarea( wp_unslash( $_POST['wcgwp_note_after_cart'] ?? '' ) ); //phpcs:ignore
+				$cart_item_data['wcgwp_note'] = $this->sanitize_gift_wrap_note( $_POST['wcgwp_note_after_cart'] ?? '' ); //phpcs:ignore
 			}
 			$this->add_giftwrap( $product_id, $cart_item_data );
 		}
@@ -526,7 +529,7 @@ class The_Gift_Wrapper_Wrapping {
 				return;
 			}
 			if ( isset( $_POST['wcgwp_note_checkout'] ) && '' !== $_POST['wcgwp_note_checkout'] ) {
-				$cart_item_data['wcgwp_note'] = wc_sanitize_textarea( wp_unslash( $_POST['wcgwp_note_checkout'] ?? '' ) ); //phpcs:ignore
+				$cart_item_data['wcgwp_note'] = $this->sanitize_gift_wrap_note( $_POST['wcgwp_note_checkout'] ?? '' ); //phpcs:ignore
 			}
 			$this->add_giftwrap( $product_id, $cart_item_data );
 		}
@@ -537,7 +540,7 @@ class The_Gift_Wrapper_Wrapping {
 				return;
 			}
 			if ( isset( $_POST['wcgwp_note_after_checkout'] ) && '' !== $_POST['wcgwp_note_after_checkout'] ) {
-				$cart_item_data['wcgwp_note'] = wc_sanitize_textarea( wp_unslash( $_POST['wcgwp_note_after_checkout'] ?? '' ) ); //phpcs:ignore
+				$cart_item_data['wcgwp_note'] = $this->sanitize_gift_wrap_note( $_POST['wcgwp_note_after_checkout'] ?? '' ); //phpcs:ignore
 			}
 			$this->add_giftwrap( $product_id, $cart_item_data );
 		}
@@ -780,16 +783,18 @@ class The_Gift_Wrapper_Wrapping {
 	 public function woocommerce_get_item_data( $item_data, $cart_item ) {
 
 		// Cart/checkout hooked general gift wrapping
-		if ( ! isset( $cart_item['wcgwp_note'] ) ) {
-			return $item_data;
-		}
-		$note = $cart_item['wcgwp_note'];
+		if ( ! isset( $cart_item['wcgwp_note'] ) || ! is_string( $cart_item['wcgwp_note'] ) ) {
+            return $item_data;
+        }
 
-		$item_data[] = array(
-			'key'   => __( 'Note', 'woocommerce-gift-wrapper' ),
-			'value' => $note,
-		);
-		return $item_data;
+        $note = esc_html( $cart_item['wcgwp_note'] );
+
+        $item_data[] = array(
+            'key'   => __( 'Note', 'woocommerce-gift-wrapper' ),
+            'value' => $note,
+        );
+
+        return $item_data;
 
 	}
 
@@ -849,6 +854,41 @@ class The_Gift_Wrapper_Wrapping {
 		return $display_key;
 
 	}
+
+    /**
+     * Sanitize a gift wrap note received from a request.
+     *
+     * @param mixed $note Slashed request value.
+     * @return string
+     */
+    private function sanitize_gift_wrap_note( $note ) {
+
+        if ( ! is_string( $note ) ) {
+            return '';
+        }
+
+        $note = str_replace( [ '<', '>' ], '', wp_unslash( $note ));
+
+        return sanitize_textarea_field( $note );
+
+    }
+
+    /**
+     * Ensure gift wrap notes are displayed as plain text.
+     *
+     * @param string $display_value Formatted metadata value.
+     * @param object $meta Order item metadata.
+     * @return string
+     */
+    public function escape_gift_wrap_note( $display_value, $meta ) {
+
+        if ( 'wcgwp_note' === $meta->key ) {
+            return esc_html( (string) $meta->value );
+        }
+
+        return $display_value;
+
+    }
 
 	/**
 	 * Include add-ons line item meta

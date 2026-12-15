@@ -4,8 +4,8 @@ Contributors: webfactory
 Tags: woocommerce, wrap, gift, gift wrapper, gift wrap
 Requires at least: 6.0
 Requires PHP: 7.4
-Tested up to: 7.1
-Stable tag: 6.32
+Tested up to: 7.2
+Stable tag: 6.33
 License: GPLv3 or later
 
 Holidays and birthdays are always coming! Gift wrap your customer's purchase, per order, on the WooCommerce cart and checkout pages.
@@ -238,6 +238,9 @@ Most likely this is due to your Wordpress theme conflicting with this plugin. Of
 * New v6 templates allow for AJAX add gift wrap to cart, more seamless transition to Gift Wrapper Plus. If you are using Gift Wrapper template overrides in your theme, you will want to make backups and update to 6.0 with caution, testing the cart with your theme overrides.
 
 == Changelog ==
+= 6.33 - 14.12.2026 =
+* Security fix
+
 = 6.32 - 26.09.2025 =
 * Code cleanup
 * Removed Freemius

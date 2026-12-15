@@ -3,9 +3,9 @@
  * Plugin Name: Gift Wrapper
  * Plugin URI: https://www.giftwrapper.app/
  * Description: Offer gift wrap options on WooCommerce cart and/or checkout pages. Let customers wrap their orders!
- * Version: 6.32
+ * Version: 6.33
  * WC requires at least: 5.6
- * WC tested up to: 10.1.0
+ * WC tested up to: 11.5
  * Author: WebFactory Ltd
  * Author URI: https://www.webfactoryltd.com/
  * Text Domain: woocommerce-gift-wrapper
@@ -20,7 +20,7 @@
 
 defined('ABSPATH') || exit;
 if (!defined('GIFTWRAPPER_VERSION')) {
-    define('GIFTWRAPPER_VERSION', '6.32');
+    define('GIFTWRAPPER_VERSION', '6.33');
 }
 if (!defined('GIFTWRAPPER_FILE')) {
     define('GIFTWRAPPER_FILE', __FILE__);
